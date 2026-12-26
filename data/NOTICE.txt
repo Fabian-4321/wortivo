@@ -1,0 +1,12 @@
+Wortivo dictionary data
+
+German: derived from igerman98 by Bjorn Jacke, dictionary-de@3.0.0 (GPL-2.0 OR GPL-3.0).
+Russian: derived from Alexander I. Lebedev's dictionary, dictionary-ru@3.0.0 (BSD; see original notice).
+English: derived from SCOWL Hunspell dictionaries (dictionary-en and dictionary-en-gb, MIT and BSD; see original notices).
+
+MODIFIED WORD LISTS: supported affix forms were expanded with nspell, filtered to five letters in the game alphabet, normalized to uppercase, and deduplicated. Russian yo is normalized to ye. American and British English forms are combined. The original source dic and aff files are unmodified.
+
+Sources, copyright notices and licenses: ../sources/ and ../licenses/.
+Reproducible generation script and source dictionary versions are included in the Wortivo source distribution.
+
+Answer selection was reviewed against FrequencyWords by Hermit Dave (OpenSubtitles 2018, CC BY-SA 4.0): https://github.com/hermitdave/FrequencyWords . Subtitle files and frequency counts are not distributed.

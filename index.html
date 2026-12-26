@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fafbf9">
+  <meta name="description" content="Wortivo by Fabian L. – Errate ein Wort mit fünf Buchstaben in sechs Versuchen. Kostenlos auf Deutsch, Englisch und Russisch spielen.">
+  <title>Wortivo by Fabian L. – Kostenloses Worträtsel</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wortivo by Fabian L.">
+  <meta property="og:title" content="Wortivo by Fabian L.">
+  <meta property="og:description" content="Fünf Buchstaben, sechs Versuche. Welches Wort ist gesucht? Jetzt kostenlos mitspielen.">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=8f27d096db92cdd2">
+  <link rel="stylesheet" href="./style.css?v=8f27d096db92cdd2">
+  <script type="module" src="./app.mjs?v=8f27d096db92cdd2"></script>
+</head>
+<body><div class="scene-edges" aria-hidden="true"></div>
+  <header class="header">
+    <a class="brand" href="./" aria-label="Wortivo by Fabian L. Startseite"><span class="brand-mark" aria-hidden="true">w</span><span>Wortivo<span class="brand-dot">.</span><small lang="en">by Fabian L.</small></span></a>
+    <div id="game-xp" class="xp-panel xp-panel-game"></div>
+    <div class="header-tools">
+      <div class="language-picker">
+        <button id="language-button" type="button" aria-expanded="false" aria-controls="language-options">
+          <span lang="de">Deutsch</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div id="language-options" class="language-options" role="group" aria-label="Sprache" hidden>
+          <button type="button" data-lang="de" lang="de" aria-pressed="true">Deutsch</button>
+          <button type="button" data-lang="ru" lang="ru" aria-pressed="false">Русский</button>
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+        </div>
+      </div>
+      <button id="theme-button" class="icon-button" aria-label="Hintergrund"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c4 0-2-6 3-6h3c6 0 3-12-6-12Z"/><g fill="currentColor" stroke="none"><circle cx="7" cy="12" r="1.5"/><circle cx="10" cy="8" r="1.5"/><circle cx="15" cy="8" r="1.5"/></g></svg></button>
+      <button id="stats-button" class="icon-button" aria-label="Statistik" title="Statistik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 20V12h4v8m2 0V5h4v15m2 0V9h4v11M3 20h20"/></svg></button>
+      <button id="help-button" class="icon-button" aria-label="Spielanleitung" title="Spielanleitung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 3.8 2.1c-1 .6-1.4 1.1-1.4 2.4"/><path d="M12 16v1"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="game" aria-label="Wortivo by Fabian L.">
+      <div class="board-wrap"><div id="board" class="board" role="group" aria-label="Spielfeld, sechs Versuche mit je fünf Buchstaben" tabindex="-1"></div><div id="toast" class="toast" role="status" aria-live="polite" hidden></div></div>
+      <div id="keyboard" class="keyboard" role="group" aria-label="Bildschirmtastatur"></div>
+      <p id="word-pool-empty" class="load-error" role="status" hidden></p>
+      <div id="load-error" class="load-error" hidden><p id="error-text"></p><button id="retry" class="primary">Erneut versuchen</button></div>
+      <div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+    </section>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-title">
+    <div class="modal-toolbar"><button id="close-modal" class="icon-button" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    <div id="modal-content"></div>
+  </dialog>
+  <noscript>Bitte aktiviere JavaScript, um Wortivo by Fabian L. zu spielen.</noscript>
+</body>
+</html>
