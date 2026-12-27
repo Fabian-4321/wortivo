@@ -1,8 +1,8 @@
-import {alphabets, getPuzzle, keyboardStates, languages, normalize, prepareOpening, readStartInvite, reconcileRound, restoreInput, scoreGuess, shareText, startInviteHash, submitGuess} from './core.mjs?v=cc1dd5c3d7979cf3';
-import {answerTiers} from './answer-tiers.mjs?v=cc1dd5c3d7979cf3';
-import {RANK_THRESHOLDS, LEGEND_STEP, earnedXp, rankProgress, totalXp} from './xp.mjs?v=cc1dd5c3d7979cf3';
-import {animateReward} from './reward.mjs?v=cc1dd5c3d7979cf3';
-import {plotXp, roundStats, xpHistory, xpRange} from './statistics.mjs?v=cc1dd5c3d7979cf3';
+import {alphabets, getPuzzle, keyboardStates, languages, normalize, prepareOpening, readStartInvite, reconcileRound, restoreInput, scoreGuess, shareText, startInviteHash, submitGuess} from './core.mjs?v=a4a1ff7fba936731';
+import {answerTiers} from './answer-tiers.mjs?v=a4a1ff7fba936731';
+import {RANK_THRESHOLDS, LEGEND_STEP, earnedXp, rankProgress, totalXp} from './xp.mjs?v=a4a1ff7fba936731';
+import {animateReward} from './reward.mjs?v=a4a1ff7fba936731';
+import {plotXp, roundStats, xpHistory, xpRange} from './statistics.mjs?v=a4a1ff7fba936731';
 
 const $ = id => document.getElementById(id);
 const releaseQuery = new URL(import.meta.url).search;

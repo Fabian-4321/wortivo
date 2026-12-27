@@ -1,4 +1,4 @@
-import {earnedXp} from './xp.mjs?v=cc1dd5c3d7979cf3';
+import {earnedXp} from './xp.mjs?v=a4a1ff7fba936731';
 
 const DAY_MS = 86400000;
 

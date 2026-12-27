@@ -346,15 +346,15 @@ a { color: inherit; }
 [data-theme=sunset] { --scene: radial-gradient(ellipse at 50% 55%,#fff9ef 14%,transparent 70%),linear-gradient(160deg,#e1c4ef,#ffddcc 48%,#ffb587); }
 [data-theme=lavender] { --scene: radial-gradient(ellipse at center,#fbfaff 10%,transparent 75%),linear-gradient(130deg,#d9ceff,#fee6f4 47%,#bdc9fb); }
 [data-theme=paper] { --scene: radial-gradient(#ae946855 .9px,transparent 1px) 0 0/15px 15px,#fcf6e8; }
-[data-theme=alps] { --painting: url(./scenes/alps.jpg?v=cc1dd5c3d7979cf3); }
-[data-theme=beach] { --painting: url(./scenes/beach.jpg?v=cc1dd5c3d7979cf3); }
-[data-theme=city] { --painting: url(./scenes/city.jpg?v=cc1dd5c3d7979cf3); }
-[data-theme=wheat] { --painting: url(./scenes/wheat.jpg?v=cc1dd5c3d7979cf3); }
-[data-theme=grove] { --painting: url(./scenes/grove.jpg?v=cc1dd5c3d7979cf3); }
-[data-theme=white] { --painting: url(./scenes/white.jpg?v=cc1dd5c3d7979cf3); }
-[data-theme=castle] { --painting: url(./scenes/castle.jpg?v=cc1dd5c3d7979cf3); }
-[data-theme=ocean] { --painting: url(./scenes/ocean.jpg?v=cc1dd5c3d7979cf3); }
-:where([data-theme]) { --scene: var(--painting) center / 100% 100% no-repeat #edf1ed; }
+[data-theme=alps] { --painting: url(./scenes/alps.jpg?v=a4a1ff7fba936731); --thumb: url(./previews/alps.webp?v=a4a1ff7fba936731); }
+[data-theme=beach] { --painting: url(./scenes/beach.jpg?v=a4a1ff7fba936731); --thumb: url(./previews/beach.webp?v=a4a1ff7fba936731); }
+[data-theme=city] { --painting: url(./scenes/city.jpg?v=a4a1ff7fba936731); --thumb: url(./previews/city.webp?v=a4a1ff7fba936731); }
+[data-theme=wheat] { --painting: url(./scenes/wheat.jpg?v=a4a1ff7fba936731); --thumb: url(./previews/wheat.webp?v=a4a1ff7fba936731); }
+[data-theme=grove] { --painting: url(./scenes/grove.jpg?v=a4a1ff7fba936731); --thumb: url(./previews/grove.webp?v=a4a1ff7fba936731); }
+[data-theme=white] { --painting: url(./scenes/white.jpg?v=a4a1ff7fba936731); --thumb: url(./previews/white.webp?v=a4a1ff7fba936731); }
+[data-theme=castle] { --painting: url(./scenes/castle.jpg?v=a4a1ff7fba936731); --thumb: url(./previews/castle.webp?v=a4a1ff7fba936731); }
+[data-theme=ocean] { --painting: url(./scenes/ocean.jpg?v=a4a1ff7fba936731); --thumb: url(./previews/ocean.webp?v=a4a1ff7fba936731); }
+:where([data-theme]) { --scene: var(--thumb) center / 100% 100% no-repeat #edf1ed; }
 [data-theme=forest], [data-theme=grove] { --key-bg: #d3ebda; --key-ink: #12392b; }
 [data-theme=lagoon], [data-theme=alps], [data-theme=beach], [data-theme=ocean] { --key-bg: #d6ebfb; --key-ink: #14324e; }
 [data-theme=sunset], [data-theme=wheat], [data-theme=paper] { --key-bg: #fbe5ca; --key-ink: #412715; }
@@ -362,6 +362,9 @@ a { color: inherit; }
 [data-theme=white] { --key-bg: #e4eedb; --key-ink: #24371e; }
 [data-theme=castle] { --key-bg: #f3e4d3; --key-ink: #433324; }
 body, .themes button span { background: var(--scene, #f7faf8); }
+/* Show the matching thumbnail until the full-resolution image is decoded.
+   Both use exactly the same four corners, without a crop or a blurred copy. */
+body[data-painted] { background-image: var(--painting), var(--thumb); }
 body[data-painted] :is(.topbar, .keyboard) {
   background: #fcfefbf0;
   border-radius: 14px;
