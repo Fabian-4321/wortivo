@@ -1,4 +1,4 @@
-import {victoryXp} from './xp.mjs?v=8f27d096db92cdd2';
+import {victoryXp} from './xp.mjs?v=cc1dd5c3d7979cf3';
 
 export function submitGuess(game, allowed, now = Date.now()) {
   const guess = game.input;
@@ -75,7 +75,7 @@ export function readStartInvite(hash) {
 }
 
 export function startInviteHash(opening) {
-  const masks = languages.map(lang => (opening.legacyMasks[lang] >>> 0).toString(36));
+  const masks = languages.map(lang => (opening.legacyMasks?.[lang] >>> 0).toString(36));
   return `#start=${opening.side}.${masks.join('.')}`;
 }
 
@@ -135,6 +135,11 @@ export function getPuzzle(state, {lang, answers, allowed, retired = new Set(), s
       (game.completed || !retired.has(game.answer)) &&
       Array.isArray(game.guesses) && game.guesses.length <= 6 &&
       game.guesses.every(word => allowed.has(word))) {
+    if (game.completed && game.guesses.length < 6 && !game.guesses.includes(game.answer)) {
+      // A partial save with a stale completion timestamp must remain playable.
+      delete game.completed;
+      delete game.xp;
+    }
     return {key: previousKey, game};
   }
 

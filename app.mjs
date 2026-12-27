@@ -1,8 +1,8 @@
-import {alphabets, getPuzzle, keyboardStates, languages, normalize, prepareOpening, readStartInvite, reconcileRound, restoreInput, scoreGuess, shareText, startInviteHash} from './core.mjs?v=8f27d096db92cdd2';
-import {answerTiers} from './answer-tiers.mjs?v=8f27d096db92cdd2';
-import {RANK_THRESHOLDS, LEGEND_STEP, earnedXp, rankProgress, totalXp} from './xp.mjs?v=8f27d096db92cdd2';
-import {submitGuess} from './core.mjs?v=8f27d096db92cdd2';
-import {plotXp, roundStats, xpHistory, xpRange} from './statistics.mjs?v=8f27d096db92cdd2';
+import {alphabets, getPuzzle, keyboardStates, languages, normalize, prepareOpening, readStartInvite, reconcileRound, restoreInput, scoreGuess, shareText, startInviteHash, submitGuess} from './core.mjs?v=cc1dd5c3d7979cf3';
+import {answerTiers} from './answer-tiers.mjs?v=cc1dd5c3d7979cf3';
+import {RANK_THRESHOLDS, LEGEND_STEP, earnedXp, rankProgress, totalXp} from './xp.mjs?v=cc1dd5c3d7979cf3';
+import {animateReward} from './reward.mjs?v=cc1dd5c3d7979cf3';
+import {plotXp, roundStats, xpHistory, xpRange} from './statistics.mjs?v=cc1dd5c3d7979cf3';
 
 const $ = id => document.getElementById(id);
 const releaseQuery = new URL(import.meta.url).search;
@@ -10,9 +10,7 @@ const incomingInvite = readStartInvite(location.hash);
 const starterLists = Object.fromEntries(languages.map(lang => [lang, answerTiers[lang].starter]));
 const KEY = 'wortle-state-v1';
 const draftKey = roundKey => `${KEY}:input:${roundKey}`;
-const XP_REVEAL_DELAY_MS = 1100;
-const XP_FILL_DURATION_MS = 2200;
-const STREAK_REVEAL_DELAY_MS = 550;
+let stopReward, pendingReveal;
 const languageNames = {de:'Deutsch', ru:'Русский', en:'English'};
 const keyboardRows = {
   de: ['QWERTZUIOPÜ','ASDFGHJKLÖÄ','YXCVBNMẞ'],
@@ -166,65 +164,61 @@ function openThemes() {
 $('theme-button').addEventListener('click',openThemes);
 $('game-xp').addEventListener('click',e=>{ if(e.target.closest('[data-rank]')) openRanks(); });
 const streakFlame = id => `<span id="${id}" class="streak-flame">
-  ${id === 'result-streak' ? `<span class="streak-sparks" aria-hidden="true">${'<i></i>'.repeat(8)}</span>` : ''}
-  <svg class="streak-fire" viewBox="0 0 64 64" aria-hidden="true">
-    <defs><linearGradient id="${id}-heat" x2="0" y2="1"><stop stop-color="#ffad16"/><stop offset=".62" stop-color="#ff5c12"/><stop offset="1" stop-color="#e93318"/></linearGradient></defs>
-    <path fill="url(#${id}-heat)" d="M27 2C29 16 8 24 8 40a24 23 0 0 0 48 0c0-10-5-18-11-23 1 7-1 11-5 13C43 18 37 8 27 2Z"/>
-    <path fill="#ffce39" d="M32 61C17 61 14 46 22 35c0 5 2 7 4 8 0-7 7-11 7-19 4 9 14 14 13 24-1 8-7 13-14 13Z"/>
-    <path fill="#fff5a4" d="M32 60c-9 0-10-9-5-14 0 3 2 4 3 4 0-4 4-6 4-11 9 12 6 21-2 21Z"/>
-  </svg><span class="streak-count" aria-hidden="true"></span>
+  <span class="flame-art" aria-hidden="true">
+    <svg class="streak-fire" viewBox="0 0 48 56" fill="none">
+      <defs>
+        <linearGradient id="${id}-heat" x1=".2" y1="0" x2=".6" y2="1">
+          <stop stop-color="#ffb02e"/><stop offset=".43" stop-color="#ff7622"/><stop offset="1" stop-color="#e83e17"/>
+        </linearGradient>
+        <linearGradient id="${id}-ember" x1=".7" y1=".1" x2=".3" y2=".9">
+          <stop stop-color="#fff199"/><stop offset="1" stop-color="#ffab23"/>
+        </linearGradient>
+      </defs>
+      <path class="fire-outer" fill="url(#${id}-heat)" d="M22 1c1 12-11 13-12 25-2-2-3-5-3-8C-5 36 6 54 24 54c15 0 26-14 19-30-1-3-3-6-6-8 1 4-1 8-4 10C36 15 30 6 22 1Z"/>
+      <path class="fire-inner" fill="url(#${id}-ember)" d="M25 15c2 10-10 13-8 23-3-2-4-5-4-7-6 10 1 21 11 21 12 0 18-13 9-24 0 3-1 5-3 6 2-8-3-15-5-19Z"/>
+      <path class="fire-core" fill="#fff9cf" d="M24 50c-6 0-8-5-5-12 0 2 1 3 2 3-1-4 4-6 4-11 7 11 7 20-1 20Z"/>
+    </svg>
+    ${id === 'result-streak' ? `<span class="embers">${'<i></i>'.repeat(6)}</span>` : ''}
+  </span>
+  <span class="streak-count" aria-hidden="true"></span>
+  ${id === 'result-streak' ? `<small aria-hidden="true">${t().streak}</small>` : ''}
   <span class="sr-only" data-streak-label></span></span>`;
 const xpBar = (withStreak = false) => `<div class="xp-heading"><button class="rank-link" data-rank aria-haspopup="dialog"></button><span class="xp-metrics">
   ${withStreak ? streakFlame('game-streak') : ''}
-  <span data-xp-value></span></span></div>
+  <span data-xp-value><span class="xp-current"></span><span class="xp-target"></span> XP</span></span></div>
   <div class="xp-track" role="progressbar" aria-valuemin="0"><span class="xp-fill" aria-hidden="true"></span></div>`;
 $('game-xp').innerHTML = xpBar(true);
 
-function showXp(panel, total, from = total) {
-  const labels = t();
+function progressRenderer(panel) {
   const number = new Intl.NumberFormat(lang);
   const title = panel.querySelector('[data-rank]');
-  const count = panel.querySelector('[data-xp-value]');
+  const count = panel.querySelector('.xp-current');
+  const goal = panel.querySelector('.xp-target');
   const track = panel.querySelector('[role="progressbar"]');
-  const fill = panel.querySelector('.xp-fill');
-  track.setAttribute('aria-label', labels.xpProgress);
-  let lastRank;
-  const draw = amount => {
-    const {rank, current, target} = rankProgress(amount);
-    const displayed = Math.floor(current);
+  track.setAttribute('aria-label', t().xpProgress);
+  let lastRank, lastValue;
+  return ({rank, current, target}) => {
+    const value = Math.floor(current);
     if (rank !== lastRank) {
-      title.innerHTML = crest(rank) + '<span>' + rankName(rank) + '</span>';
+      const [level, name] = rankName(rank).split(' · ');
+      title.innerHTML = crest(rank) + `<span>${level}<span class="rank-name"> · ${name}</span></span>`;
       title.title = design[lang][1];
+      title.setAttribute('aria-label', rankName(rank));
       if (lastRank !== undefined) {
         title.classList.add('promoted');
-        panel.querySelector('.xp-reward').textContent = design[lang][2] + ' · +' + (total-from) + ' XP';
+        panel.querySelector('.promotion')?.removeAttribute('hidden');
       }
+      goal.textContent = ' / ' + number.format(target);
+      track.setAttribute('aria-valuemax', target);
       lastRank = rank;
     }
-    count.textContent = `${number.format(displayed)} / ${number.format(target)} XP`;
-    track.setAttribute('aria-valuenow', displayed);
-    track.setAttribute('aria-valuemax', target);
-    fill.style.transform = `scaleX(${current / target})`;
-  };
-  if (from >= total || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    draw(total);
-    return;
-  }
-  draw(from);
-  panel.classList.add('xp-waiting');
-  let start;
-  function tick(now) {
-    if (!panel.isConnected || !$('modal').open) return;
-    if (start === undefined) {
-      start = now;
-      panel.classList.replace('xp-waiting', 'xp-animating');
+    if (lastValue !== value) {
+      count.textContent = number.format(value);
+      track.setAttribute('aria-valuenow', value);
+      lastValue = value;
     }
-    const fraction = Math.min(1, (now - start) / XP_FILL_DURATION_MS);
-    const eased = fraction ** 2 * (3 - 2 * fraction);
-    draw(from + (total - from) * eased);
-    if (fraction < 1) requestAnimationFrame(tick);
-  }
-  setTimeout(() => requestAnimationFrame(tick), XP_REVEAL_DELAY_MS);
+    track.style.setProperty('--charge', current / target);
+  };
 }
 
 function showStreak(flame, streak) {
@@ -241,7 +235,7 @@ function showGameProgress() {
   showStreak($('game-streak'), streak);
   const total = totalXp(state.games);
   if (displayedXp?.lang === lang && displayedXp.total === total) return;
-  showXp($('game-xp'), total);
+  progressRenderer($('game-xp'))(rankProgress(total));
   displayedXp = {lang, total};
 }
 
@@ -265,7 +259,11 @@ function saveGame() {
   const key = gameKey;
   const round = {...game, guesses:[...game.guesses]};
   return withStateLock(() => {
-    const updated = canSave ? readState(state) : state;
+    if (!canSave) {
+      state.games[key] = round;
+      return null;
+    }
+    const updated = readState(state);
     const merged = reconcileRound(updated.games[key], round);
     if (merged === round) {
       updated.games[key] = round;
@@ -304,6 +302,7 @@ function translate() {
     if (active) {
       languageLabel.textContent = option.textContent;
       languageLabel.lang = lang;
+      $('language-button').querySelector('b').textContent = lang.toUpperCase();
     }
   }
   $('language-button').setAttribute('aria-label', c.language + ' · ' + languageLabel.textContent);
@@ -341,6 +340,7 @@ function render() {
     board.append(row);
   }
   renderControls();
+  renderInput();
   showGameProgress();
 }
 function renderControls() {
@@ -361,6 +361,7 @@ function renderInput(animateAt = -1) {
   const row=$('board').children[game.guesses.length];
   [...row.children].forEach((cell,i)=>{
     const letter=game.input[i]||'';
+    cell.classList.toggle('cursor', i === game.input.length);
     if (cell.textContent === letter) return;
     if (i === animateAt && letter) {
       const entered = document.createElement('span');
@@ -389,7 +390,9 @@ function selectGame(newFree, sequence) {
     state = canSave ? readState(state) : state;
     prepareOpening(state, incomingInvite, starterLists);
     const previousKey = state.free[lang];
-    const selected = getPuzzle(state, {...data, lang, next:newFree});
+    // Two tabs may be acknowledging the same result. The second tap must
+    // resume the round already opened in the other tab, not skip its word.
+    const selected = getPuzzle(state, {...data, lang, next:newFree && previousKey === gameKey});
     gameKey = selected.key;
     game = selected.game;
     if (previousKey && previousKey !== gameKey) discardInput(previousKey);
@@ -411,6 +414,7 @@ function selectGame(newFree, sequence) {
 }
 async function start(newFree=false) {
   const seq=++loadSequence;
+  pendingReveal = undefined;
   const languageChanged=lang!==displayedLanguage;
   loading=true;
   $('load-error').hidden=true;
@@ -459,6 +463,10 @@ function keyInput(key) {
 }
 function reject(message) {
   toast(message);
+  const row = $('board').children[game.guesses.length];
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    row.animate([0,-4,3,-2,0].map(x => ({transform:`translateX(${x}px)`})), {duration:220});
+  }
 }
 async function submit() {
   const guess=game.input;
@@ -467,13 +475,17 @@ async function submit() {
   if(error) {if(error!=='finished') reject(t()[error]);return;}
   dismissToast();
   const finishedHere = done();
+  // A dialog's close event runs asynchronously. A player can close Help
+  // and solve the puzzle in the same frame, before the save has finished.
+  if (finishedHere) pendingReveal = {game, ready:false};
   const marks=scoreGuess(guess,game.answer);
   const feedback=marks.map((mark,i)=>`${guess[i]}: ${t().state[mark]}`).join(', ');
   const saved = saveGame();
   // Keep the submitted tiles mounted so CSS can fade just their colors.
   [...submittedRow.children].forEach((tile, index)=>{
     tile.textContent=guess[index];
-    tile.className=`tile ${marks[index]}`;
+    tile.className=`tile scored ${marks[index]}`;
+    tile.style.setProperty('--order', index);
     tile.setAttribute('aria-label',`${guess[index]}: ${t().state[marks[index]]}`);
   });
   renderInput();
@@ -490,8 +502,12 @@ async function submit() {
   showGameProgress();
   refreshOpenStatistics();
   const finishedGame=game;
-  await new Promise(resolve=>setTimeout(resolve,matchMedia('(prefers-reduced-motion: reduce)').matches?0:120));
-  if (game===finishedGame && !$('modal').open) openResult({animate:!synchronized});
+  const feedbackAnimation = submittedRow.lastElementChild.getAnimations()
+    .find(animation => animation.animationName === 'score');
+  if (feedbackAnimation) await feedbackAnimation.finished.catch(() => {});
+  if (game !== finishedGame) return;
+  if (pendingReveal?.game === game) pendingReveal.ready = true;
+  if (!$('modal').open) openResult();
 }
 async function newGame() {
   if(loading) return;
@@ -499,12 +515,20 @@ async function newGame() {
   if (game) $('board').focus({preventScroll:true});
 }
 function openModal(html) {
-  $('modal').returnValue = '';
+  stopReward?.();
+  stopReward = undefined;
+  const modal = $('modal');
+  const content = $('modal-content');
+  const toolbar = modal.querySelector('.modal-toolbar');
+  modal.returnValue = '';
   const active = document.activeElement;
-  if (!$('modal').contains(active)) lastFocus = active;
-  $('modal-content').innerHTML=html;
-  $('modal-content').scrollTop=0;
-  if(!$('modal').open) $('modal').showModal();
+  if (!modal.contains(active)) lastFocus = active;
+  toolbar.querySelector('h2')?.remove();
+  content.innerHTML = html;
+  const title = content.querySelector(':scope > h2');
+  if (title) toolbar.prepend(title);
+  if (!modal.open) modal.showModal();
+  content.scrollTop = 0;
   ($('confirm-result') || $('close-modal')).focus({preventScroll:true});
 }
 function openHelp() {
@@ -582,37 +606,56 @@ function refreshOpenStatistics() {
   $('statistics-chart').innerHTML = renderXpChart();
   $('statistics-distribution').innerHTML = statisticsDistribution();
 }
-function openResult({animate = false} = {}) {
-  if(!done()) return;
-  const c=t(), isWon=won();
+function openResult() {
+  if (!done()) return;
+  const animate = pendingReveal?.game === game;
+  if (animate && !pendingReveal.ready) return;
+  pendingReveal = undefined;
+  const c = t(), isWon = won();
   const {streak} = roundStats(state.games, lang);
   const reward = earnedXp(game);
-  openModal(`<div class="result-heading"><div><h2 id="modal-title">${isWon?c.won:c.lost}</h2>
-    ${isWon?`<p>${c.solved(game.guesses.length)}</p>`:''}</div>
-    ${streakFlame('result-streak')}</div>
-    <p>${c.answer}</p><div class="solution">${escape(game.answer)}</div>
-    ${reward ? `<div id="result-xp" class="xp-panel"><div class="xp-reward">+${reward} XP</div>${xpBar()}</div>` : ''}
-    <div class="modal-actions">
-    <button class="primary" data-action="close" id="confirm-result">OK</button>
-    ${isWon?`<button class="secondary" data-action="share">${c.share}</button>`:''}
-    <button class="secondary" data-action="stats">${c.stats}</button></div>
-    <div id="share-fallback"></div>`);
+  const total = totalXp(state.games);
+  const before = Math.max(0, total - reward);
+  const promoted = rankProgress(total).rank > rankProgress(before).rank;
+  const motion = animate && reward > 0 && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const letters = [...game.answer].map(letter => `<span>${escape(letter)}</span>`).join('');
+  openModal(`<article class="round-result ${isWon ? 'won' : 'lost'}">
+    <div class="result-summary">
+      <div class="result-heading">
+        <div><h2 id="modal-title">${isWon ? c.won : c.lost}</h2>
+          ${isWon ? `<p>${c.solved(game.guesses.length)}</p>` : ''}</div>
+        ${streakFlame('result-streak')}
+      </div>
+      <p class="solution-label">${c.answer}</p>
+      <div class="solution" aria-label="${escape(game.answer)}">${letters}</div>
+    </div>
+    ${reward ? `<div id="result-xp" class="xp-panel">
+      <div class="reward-row">
+        <strong class="xp-reward"><svg aria-hidden="true" viewBox="0 0 22 22" fill="currentColor"><path d="M9 2c.9 6.4 2.8 8.2 9 9-6.2.9-8.1 2.8-9 9-.8-6.2-2.7-8.1-9-9 6.3-.8 8.2-2.6 9-9ZM18 0c.4 2.7 1.3 3.6 4 4-2.7.4-3.6 1.3-4 4-.4-2.7-1.3-3.6-4-4 2.7-.4 3.6-1.3 4-4Z"/></svg>+${reward} XP</strong>
+        <span class="promotion" ${promoted && !motion ? '' : 'hidden'}>${design[lang][2]}</span>
+      </div>
+      ${xpBar()}<span class="xp-flight" aria-hidden="true"></span>
+    </div>` : ''}
+    <div class="modal-actions result-actions">
+      <button class="primary" data-action="close" id="confirm-result">OK</button>
+      ${isWon ? `<button class="secondary" data-action="share">${c.share}</button>` : ''}
+      <button class="secondary" data-action="stats">${c.stats}</button>
+    </div>
+    <div id="share-fallback"></div>
+  </article>`);
   const flame = $('result-streak');
-  const motion = animate && isWon && streak > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (motion) flame.classList.add('streak-celebrate');
-  showStreak(flame, motion ? streak - 1 : streak);
-  if (motion) {
-    setTimeout(() => {
-      if (!flame.isConnected || !$('modal').open) return;
-      showStreak(flame, streak);
-      flame.classList.add('streak-increment');
-    }, STREAK_REVEAL_DELAY_MS);
-  }
-  if (reward) {
-    const total = totalXp(state.games);
-    showXp($('result-xp'), total, animate ? Math.max(0, total - reward) : total);
-  }
+  showStreak(flame, motion ? Math.max(0, streak - 1) : streak);
+  if (!reward) return;
+  const panel = $('result-xp');
+  const draw = progressRenderer(panel);
+  if (!motion) return draw(rankProgress(total));
+  stopReward = animateReward(panel, before, total, draw, () => {
+    showStreak(flame, streak);
+    flame.classList.add('streak-increment');
+  });
 }
+
 async function openAbout() {
   const c=t();
   const sources=[
@@ -696,6 +739,10 @@ $('keyboard').addEventListener('click',event=>{
   else keyInput(button.dataset.key);
 });
 document.addEventListener('keydown',event=>{
+  if (event.key === 'Enter' && event.repeat && $('modal').open) {
+    event.preventDefault();
+    return;
+  }
   if (!languageOptions.hidden) return;
   if (!acceptsInput() || event.defaultPrevented || event.isComposing || event.metaKey) return;
   if ((event.ctrlKey || event.altKey) && !event.getModifierState('AltGraph')) return;
@@ -708,6 +755,8 @@ document.addEventListener('keydown',event=>{
     if (!event.repeat) submit();
   } else if (event.key === 'Backspace' || isGameLetter(event.key)) {
     event.preventDefault();
+    // After using a toolbar button, Enter should submit the typed word.
+    if (document.activeElement !== $('board')) $('board').focus({preventScroll:true});
     keyInput(event.key);
   }
 });
@@ -720,6 +769,8 @@ $('modal').addEventListener('cancel', event => {
 });
 $('modal').addEventListener('close',()=>{
   if ($('modal').open) return;
+  stopReward?.();
+  stopReward = undefined;
   const canRestore = lastFocus?.isConnected && !lastFocus.disabled && !lastFocus.closest('[hidden]');
   if (done()) return $('modal').returnValue === 'confirmed' ? newGame() : openResult();
   const target = canRestore ? lastFocus : $('board');
