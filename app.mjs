@@ -1,8 +1,10 @@
-import {alphabets, getPuzzle, keyboardStates, languages, normalize, prepareOpening, readStartInvite, reconcileRound, restoreInput, scoreGuess, shareText, startInviteHash, submitGuess} from './core.mjs?v=a4a1ff7fba936731';
-import {answerTiers} from './answer-tiers.mjs?v=a4a1ff7fba936731';
-import {RANK_THRESHOLDS, LEGEND_STEP, earnedXp, rankProgress, totalXp} from './xp.mjs?v=a4a1ff7fba936731';
-import {animateReward} from './reward.mjs?v=a4a1ff7fba936731';
-import {plotXp, roundStats, xpHistory, xpRange} from './statistics.mjs?v=a4a1ff7fba936731';
+import {alphabets, getPuzzle, keyboardStates, languages, normalize, prepareOpening, readStartInvite, reconcileRound, recoverSubmission, restoreInput, scoreGuess, shareText, startInviteHash, submitGuess} from './core.mjs?v=2a4e4e904f714684';
+import {answerTiers} from './answer-tiers.mjs?v=2a4e4e904f714684';
+import {RANK_THRESHOLDS, LEGEND_STEP, XP_STEP, earnedXp, rankProgress, totalXp} from './xp.mjs?v=2a4e4e904f714684';
+import {symbolFile} from './symbol.mjs?v=2a4e4e904f714684';
+import {bindLookup} from './lexicon.mjs?v=2a4e4e904f714684';
+import {animateReward} from './reward.mjs?v=2a4e4e904f714684';
+import {plotXp, roundStats, xpHistory, xpRange} from './statistics.mjs?v=2a4e4e904f714684';
 
 const $ = id => document.getElementById(id);
 const releaseQuery = new URL(import.meta.url).search;
@@ -10,7 +12,7 @@ const incomingInvite = readStartInvite(location.hash);
 const starterLists = Object.fromEntries(languages.map(lang => [lang, answerTiers[lang].starter]));
 const KEY = 'wortle-state-v1';
 const draftKey = roundKey => `${KEY}:input:${roundKey}`;
-let stopReward, pendingReveal;
+let stopReward, stopLookup, pendingReveal, resultImage;
 const languageNames = {de:'Deutsch', ru:'Русский', en:'English'};
 const keyboardRows = {
   de: ['QWERTZUIOPÜ','ASDFGHJKLÖÄ','YXCVBNMẞ'],
@@ -32,8 +34,11 @@ const copy = {
     helpInput:'Gib ein Wort ein und drück Enter. Die Farben zeigen dir, welche Buchstaben passen.',
     invite:'Spiel teilen', copyLink:'Spiel-Link kopieren', linkCopied:'Spiel-Link kopiert!',
     exhausted:'Du hast alle verfügbaren Lösungen für diese Sprache gespielt. Wähle oben eine andere Sprache.',
-    aboutText:'Die Wortprüfung nutzt Hunspell-Wörterbücher für Deutsch, Russisch sowie amerikanisches und britisches Englisch. Wortformen werden mit nspell erzeugt und auf fünf Buchstaben gefiltert.',
-    aboutLimit:'Ein Wörterbuch ist nie vollständig. Enthalten sind die unterstützten Wörter und Wortformen der eingebundenen Quellen, darunter auch seltene Wörter und Eigennamen. Als Lösungen werden geprüfte, geläufige Wörter verwendet.',
+    dictionary:'Wörterbuch', entries:'Einträge', search:'Wort suchen', lookupHint:'Gib ein Wort oder seinen Anfang ein.',
+    playable:'Dieses Wort kannst du spielen.', accepted:'Spielbar', listed:'Im Wörterbuch. Ein Tipp braucht fünf Buchstaben aus der Spieltastatur.',
+    notFound:'Kein genauer Treffer.', suggestions:'Passende Wörter', lookupError:'Wortliste nicht geladen. Versuche es erneut.',
+    aboutText:'Wortivo kombiniert Hunspell mit weiteren Wortlisten für Deutsch, Russisch und Englisch. Die Suche enthält auch längere und kürzere Wörter.',
+    aboutLimit:'Du kannst Wörter mit fünf Buchstaben spielen, darunter auch seltene Formen und Eigennamen. Als Lösungen kommen ausgewählte geläufige Wörter vor.',
     privacyTitle:'Dein Spiel bleibt bei dir.', privacy:'Spielfortschritt und Statistik werden nur lokal in deinem Browser gespeichert. Wortivo by Fabian L. nutzt keine Werbung, keine Analyse-Tracker und kein Spielkonto. Das Hosting kann technisch notwendige Zugriffsdaten verarbeiten.',
     sources:'Quellen & Lizenzen', words:'zulässige Wörter', answers:'Lösungswörter',
     example:'WORTE', boardRow:n=>`Versuch ${n}`, home:'Wortivo by Fabian L. Startseite',
@@ -55,8 +60,11 @@ const copy = {
     helpInput:'Введите слово и нажмите «Ввод». Цвета подскажут, какие буквы подходят.',
     invite:'Поделиться игрой', copyLink:'Скопировать ссылку на игру', linkCopied:'Ссылка скопирована!',
     exhausted:'Вы сыграли со всеми доступными словами для этого языка. Выберите другой язык вверху.',
-    aboutText:'Для проверки используются словари Hunspell для немецкого, русского, американского и британского английского. Из словоформ, созданных nspell, отбираются слова из пяти букв.',
-    aboutLimit:'Ни один словарь не содержит всех слов. Доступны поддерживаемые слова и словоформы из указанных источников, включая редкие слова и имена собственные. В ответах — проверенные, знакомые слова.',
+    dictionary:'Словарь', entries:'записей', search:'Найти слово', lookupHint:'Введи слово или его начало.',
+    playable:'Это слово можно использовать в игре.', accepted:'Подходит', listed:'Есть в словаре. В игре нужны пять букв с клавиатуры.',
+    notFound:'Точного совпадения нет.', suggestions:'Подходящие слова', lookupError:'Не удалось загрузить список. Попробуй ещё раз.',
+    aboutText:'Wortivo объединяет словари Hunspell с дополнительными списками русских, немецких и английских слов. Поиск работает для слов любой длины.',
+    aboutLimit:'В игре можно вводить слова из пяти букв, в том числе редкие формы и имена собственные. В ответах встречаются знакомые слова из отдельного списка.',
     privacyTitle:'Ваша игра остаётся у вас.', privacy:'Прогресс и статистика сохраняются только в вашем браузере. В Wortivo by Fabian L. нет рекламы, аналитических трекеров и игровых аккаунтов. Хостинг может обрабатывать технические данные доступа.',
     sources:'Источники и лицензии', words:'допустимых слов', answers:'слов для ответов',
     example:'СЛОВО', boardRow:n=>`Попытка ${n}`, home:'Главная страница Wortivo by Fabian L.',
@@ -78,8 +86,11 @@ const copy = {
     helpInput:'Enter a word and press Enter. The colors show which letters fit.',
     invite:'Share game', copyLink:'Copy game link', linkCopied:'Game link copied!',
     exhausted:'You’ve played all the available answers in this language. Choose another language above.',
-    aboutText:'The game uses Hunspell dictionaries for American and British English, German and Russian. Word forms generated with nspell are filtered to five letters.',
-    aboutLimit:'The dictionaries include uncommon words and some proper names. Answers come from a separate selection of familiar words.',
+    dictionary:'Dictionary', entries:'entries', search:'Search for a word', lookupHint:'Type a word or its first letters.',
+    playable:'You can play this word.', accepted:'Playable', listed:'In the dictionary. A guess needs five letters from the game keyboard.',
+    notFound:'No exact match.', suggestions:'Matching words', lookupError:'Couldn’t load the word list. Please try again.',
+    aboutText:'Wortivo combines Hunspell with additional German, Russian and English word lists. You can look up words of any length.',
+    aboutLimit:'Five-letter guesses include uncommon forms and some proper names. Answers come from a selection of familiar words.',
     privacyTitle:'Your game stays on your device.', privacy:'Progress and statistics are saved in your browser. Wortivo by Fabian L. uses no ads, analytics trackers or game accounts. The host may process data needed to deliver the site.',
     sources:'Sources & licenses', words:'accepted words', answers:'possible answers',
     example:'CRISP', boardRow:n=>`Guess ${n}`, home:'Wortivo by Fabian L. home',
@@ -108,6 +119,7 @@ let lang = languages.includes(state.lang) ? state.lang : 'de';
 let game = null, gameKey = '', data = null, loading = true, loadSequence = 0, toastTimer, lastFocus;
 let displayedLanguage, displayedXp;
 const dictionaries = new Map();
+const retryDownloads = new Set();
 const t = () => copy[lang];
 const done = () => game && (game.guesses.includes(game.answer) || game.guesses.length >= 6);
 const won = () => game && game.guesses.includes(game.answer);
@@ -196,9 +208,9 @@ function progressRenderer(panel) {
   const goal = panel.querySelector('.xp-target');
   const track = panel.querySelector('[role="progressbar"]');
   track.setAttribute('aria-label', t().xpProgress);
-  let lastRank, lastValue;
+  let lastRank, lastValue, lastCharge;
   return ({rank, current, target}) => {
-    const value = Math.floor(current);
+    const value = Math.floor(current / XP_STEP) * XP_STEP;
     if (rank !== lastRank) {
       const [level, name] = rankName(rank).split(' · ');
       title.innerHTML = crest(rank) + `<span>${level}<span class="rank-name"> · ${name}</span></span>`;
@@ -209,7 +221,9 @@ function progressRenderer(panel) {
         panel.querySelector('.promotion')?.removeAttribute('hidden');
       }
       goal.textContent = ' / ' + number.format(target);
+      if (panel.id === 'result-xp') count.style.minInlineSize = number.format(target).length + 'ch';
       track.setAttribute('aria-valuemax', target);
+      track.style.setProperty('--before', current / target);
       lastRank = rank;
     }
     if (lastValue !== value) {
@@ -217,7 +231,11 @@ function progressRenderer(panel) {
       track.setAttribute('aria-valuenow', value);
       lastValue = value;
     }
-    track.style.setProperty('--charge', current / target);
+    const charge = current / target;
+    if (charge !== lastCharge) {
+      track.style.setProperty('--charge', charge);
+      lastCharge = charge;
+    }
   };
 }
 
@@ -240,7 +258,11 @@ function showGameProgress() {
 }
 
 function writeState(value) {
-  try { localStorage.setItem(KEY, JSON.stringify(value)); }
+  if (!canSave) return;
+  try {
+    const serialized = JSON.stringify(value);
+    if (localStorage.getItem(KEY) !== serialized) localStorage.setItem(KEY, serialized);
+  }
   catch { canSave = false; }
 }
 function saveInput() {
@@ -255,9 +277,26 @@ function discardInput(key) {
 function withStateLock(callback) {
   return navigator.locks ? navigator.locks.request(KEY, callback) : callback();
 }
+// Each tab keeps its last uncommitted action across navigation. A stale
+// tab cannot acknowledge or apply a guess to another tab's next puzzle.
+const actionKey = language => `${KEY}:pending:${language}`;
+function rememberAction(action) {
+  if (!canSave) return;
+  const entry = JSON.stringify({key:gameKey, ...action});
+  try { sessionStorage.setItem(actionKey(lang), entry); return entry; }
+  catch { /* The regular local save can still succeed. */ }
+}
+function pendingAction(language) {
+  try { return sessionStorage.getItem(actionKey(language)); } catch { return null; }
+}
+function forgetAction(language, entry) {
+  if (!canSave || !entry || pendingAction(language) !== entry) return;
+  try { sessionStorage.removeItem(actionKey(language)); } catch { /* Recovery is idempotent. */ }
+}
 function saveGame() {
   const key = gameKey;
   const round = {...game, guesses:[...game.guesses]};
+  const entry = rememberAction({round});
   return withStateLock(() => {
     if (!canSave) {
       state.games[key] = round;
@@ -271,6 +310,7 @@ function saveGame() {
       if (round.completed) discardInput(key);
     }
     state = updated;
+    forgetAction(round.lang, entry);
     return merged === round ? null : merged;
   });
 }
@@ -376,13 +416,26 @@ function renderInput(animateAt = -1) {
 }
 async function loadDictionary(which) {
   if(!dictionaries.has(which)) dictionaries.set(which,(async()=>{
-    const response=await fetch(`./data/${which}.json${releaseQuery}`);
+    // The content hash changes with every build. Reuse this exact release
+    // across repeated reloads without fetching the same word list each time.
+    const cache = retryDownloads.delete(which) ? 'reload' : releaseQuery ? 'force-cache' : 'default';
+    const response=await fetch(`./data/${which}.json${releaseQuery}`, {cache});
     if(!response.ok) throw new Error('Dictionary load failed');
     const value=await response.json();
     if(!Array.isArray(value.words)||!Array.isArray(value.answers)||value.words.length<1000||value.answers.length<200) throw new Error('Dictionary incomplete');
     return {...value,allowed:new Set(value.words),retired:new Set(value.retiredAnswers)};
-  })().catch(error=>{dictionaries.delete(which);throw error;}));
+  })().catch(error=>{
+    dictionaries.delete(which);
+    retryDownloads.add(which);
+    throw error;
+  }));
   return dictionaries.get(which);
+}
+function resumeInput(round, key) {
+  if (typeof round.input !== 'string' || !new RegExp(`^[${alphabets[lang]}]{0,5}$`).test(round.input)) round.input = '';
+  if (round.completed || !canSave) return;
+  try { restoreInput(round, JSON.parse(localStorage.getItem(draftKey(key)))); }
+  catch { /* Resume from the saved round if its draft is unavailable. */ }
 }
 function selectGame(newFree, sequence) {
   const select = () => {
@@ -390,24 +443,33 @@ function selectGame(newFree, sequence) {
     state = canSave ? readState(state) : state;
     prepareOpening(state, incomingInvite, starterLists);
     const previousKey = state.free[lang];
+    const entry = canSave && pendingAction(lang);
+    let confirmed = false;
+    if (entry && previousKey) {
+      let action;
+      try { action = JSON.parse(entry); } catch { /* Ignore malformed session data. */ }
+      const saved = state.games[previousKey];
+      if (saved && action?.key === previousKey) {
+        state.games[previousKey] = recoverSubmission(saved, action.round, data.allowed);
+        confirmed = action.confirmed === true && Boolean(saved.completed);
+      }
+    }
     // Two tabs may be acknowledging the same result. The second tap must
     // resume the round already opened in the other tab, not skip its word.
-    const selected = getPuzzle(state, {...data, lang, next:newFree && previousKey === gameKey});
+    const selected = getPuzzle(state, {...data, lang, next:confirmed || (newFree && previousKey === gameKey)});
     gameKey = selected.key;
     game = selected.game;
     if (previousKey && previousKey !== gameKey) discardInput(previousKey);
     if (game) {
       const winning = game.guesses.indexOf(game.answer);
       if (winning >= 0) game.guesses = game.guesses.slice(0, winning+1);
-      if (typeof game.input !== 'string' || !new RegExp(`^[${alphabets[lang]}]{0,5}$`).test(game.input)) game.input = '';
-      if (!done() && canSave) {
-        try { restoreInput(game, JSON.parse(localStorage.getItem(draftKey(gameKey)))); }
-        catch { /* Resume the input stored with the round if the draft is unavailable. */ }
-      }
+      resumeInput(game, gameKey);
     }
     state.lang = lang;
     delete state.mode;
     writeState(state);
+    forgetAction(lang, entry);
+    if (game?.completed) discardInput(gameKey);
   };
   // Tabs sharing this browser should allocate free puzzles from the same history.
   return withStateLock(select);
@@ -415,6 +477,7 @@ function selectGame(newFree, sequence) {
 async function start(newFree=false) {
   const seq=++loadSequence;
   pendingReveal = undefined;
+  resultImage = undefined;
   const languageChanged=lang!==displayedLanguage;
   loading=true;
   $('load-error').hidden=true;
@@ -422,7 +485,14 @@ async function start(newFree=false) {
   dismissToast();
   $('announcer').textContent='';
   if (languageChanged) {
-    game=null;
+    const key = state.free[lang];
+    const saved = state.games[key];
+    // Paint an existing board immediately instead of flashing six empty
+    // rows on every reload. Input stays disabled until dictionary validation.
+    const valid = word => typeof word === 'string' && new RegExp(`^[${alphabets[lang]}]{5}$`).test(word);
+    game = saved?.lang === lang && valid(saved.answer) && Array.isArray(saved.guesses) &&
+      saved.guesses.length <= 6 && saved.guesses.every(valid) ? {...saved} : null;
+    if (game) resumeInput(game, key);
     data=null;
     translate();
     render();
@@ -434,7 +504,10 @@ async function start(newFree=false) {
     await selectGame(newFree, seq);
     if(seq!==loadSequence) return;
     const hash = startInviteHash(state.opening);
-    if (location.hash !== hash) history.replaceState(history.state, '', hash);
+    if (location.hash !== hash) {
+      try { history.replaceState(history.state, '', hash); }
+      catch { /* Some browsers limit rapid history updates. The game still works. */ }
+    }
     $('modal-content').querySelector('[data-action="copy-link"]')?.removeAttribute('disabled');
     loading=false;render();
     if (!game) {
@@ -477,7 +550,10 @@ async function submit() {
   const finishedHere = done();
   // A dialog's close event runs asynchronously. A player can close Help
   // and solve the puzzle in the same frame, before the save has finished.
-  if (finishedHere) pendingReveal = {game, ready:false};
+  if (finishedHere) {
+    pendingReveal = {game, ready:false};
+    prepareResultImage();
+  }
   const marks=scoreGuess(guess,game.answer);
   const feedback=marks.map((mark,i)=>`${guess[i]}: ${t().state[mark]}`).join(', ');
   const saved = saveGame();
@@ -514,9 +590,14 @@ async function newGame() {
   await start(true);
   if (game) $('board').focus({preventScroll:true});
 }
-function openModal(html) {
+function stopEffects() {
+  stopLookup?.();
+  stopLookup = undefined;
   stopReward?.();
   stopReward = undefined;
+}
+function openModal(html) {
+  stopEffects();
   const modal = $('modal');
   const content = $('modal-content');
   const toolbar = modal.querySelector('.modal-toolbar');
@@ -538,6 +619,7 @@ function openHelp() {
     <div class="example" aria-hidden="true">${[...example].map((letter,i)=>`<span class="tile ${marks[i] ?? ''}">${letter}</span>`).join('')}</div>
     <ul class="rules" aria-label="${c.legend}">${marks.map(mark=>`<li class="rule"><i class="${mark}" aria-hidden="true"></i>${c[mark]}</li>`).join('')}</ul>
     <div class="modal-actions"><button class="primary" data-action="close">${c.back}</button>
+    <button class="secondary dictionary-link" data-action="dictionary">${c.dictionary}</button>
     <button class="primary" data-action="invite">${c.invite}</button>
     <button class="secondary" data-action="copy-link" ${state.opening ? '' : 'disabled'}>${c.copyLink}</button>
     <button class="secondary" data-action="about">${c.about}</button></div><div id="share-fallback"></div>`);
@@ -606,6 +688,29 @@ function refreshOpenStatistics() {
   $('statistics-chart').innerHTML = renderXpChart();
   $('statistics-distribution').innerHTML = statisticsDistribution();
 }
+// Only request the illustration once the round has ended. Its download
+// overlaps the last tile reveal and never delays the result or OK button.
+function prepareResultImage() {
+  const symbol = data?.symbols?.[game.answer];
+  if (!symbol) return;
+  if (resultImage?.symbol === symbol) return resultImage;
+  const image = new Image();
+  image.alt = '';
+  image.width = image.height = 64;
+  image.src = `./symbols/${symbolFile(symbol)}${releaseQuery}`;
+  resultImage = {symbol, image};
+  return resultImage;
+}
+function mountResultImage({symbol, image}) {
+  const box = $('word-picture');
+  // A native glyph keeps the reveal instant, also on an interrupted download.
+  box.textContent = symbol.split(' ')[0];
+  const draw = () => {
+    if (box.isConnected && image.naturalWidth) box.replaceChildren(image);
+  };
+  if (image.complete) draw();
+  else image.addEventListener('load', draw, {once:true});
+}
 function openResult() {
   if (!done()) return;
   const animate = pendingReveal?.game === game;
@@ -617,12 +722,15 @@ function openResult() {
   const total = totalXp(state.games);
   const before = Math.max(0, total - reward);
   const promoted = rankProgress(total).rank > rankProgress(before).rank;
-  const motion = animate && reward > 0 && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reveal = animate && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = reveal && reward > 0;
+  const art = prepareResultImage();
   const letters = [...game.answer].map(letter => `<span>${escape(letter)}</span>`).join('');
-  openModal(`<article class="round-result ${isWon ? 'won' : 'lost'}">
+  openModal(`<article class="round-result ${isWon ? 'won' : 'lost'}${reveal ? ' fresh' : ''}">
     <div class="result-summary">
       <div class="result-heading">
-        <div><h2 id="modal-title">${isWon ? c.won : c.lost}</h2>
+        ${art ? '<span class="word-symbol" aria-hidden="true"><span id="word-picture"></span><i></i><i></i><i></i></span>' : ''}
+        <div class="result-text"><h2 id="modal-title">${isWon ? c.won : c.lost}</h2>
           ${isWon ? `<p>${c.solved(game.guesses.length)}</p>` : ''}</div>
         ${streakFlame('result-streak')}
       </div>
@@ -643,6 +751,7 @@ function openResult() {
     </div>
     <div id="share-fallback"></div>
   </article>`);
+  if (art) mountResultImage(art);
   const flame = $('result-streak');
   if (motion) flame.classList.add('streak-celebrate');
   showStreak(flame, motion ? Math.max(0, streak - 1) : streak);
@@ -650,10 +759,30 @@ function openResult() {
   const panel = $('result-xp');
   const draw = progressRenderer(panel);
   if (!motion) return draw(rankProgress(total));
-  stopReward = animateReward(panel, before, total, draw, () => {
+  stopReward = animateReward(panel, before, total, draw, celebrate => {
     showStreak(flame, streak);
-    flame.classList.add('streak-increment');
+    if (celebrate) flame.classList.add('streak-increment');
   });
+}
+
+async function openDictionary() {
+  const c = t();
+  const which = lang;
+  const source = data ?? await loadDictionary(which).catch(() => null);
+  if (!$('modal').open || lang !== which) return;
+  if (!source) return toast(c.lookupError);
+  const number = new Intl.NumberFormat(lang);
+  openModal(`<h2 id="modal-title">${c.dictionary}</h2>
+    <section class="lookup">
+      <p>${languageNames[lang]} · ${number.format(source.entries)} ${c.entries}</p>
+      <label class="lookup-field"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input id="lookup-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="96" aria-label="${c.search}" placeholder="${c.search}"/>
+      </label>
+      <p role="status">${c.lookupHint}</p>
+      <ul aria-label="${c.suggestions}"></ul>
+    </section>
+    <div class="modal-actions"><button class="secondary" data-action="help">${c.help}</button></div>`);
+  stopLookup = bindLookup($('modal-content').querySelector('.lookup'), lang, source, c);
 }
 
 async function openAbout() {
@@ -665,9 +794,15 @@ async function openAbout() {
     ['en-gb','English (UK)','MIT / BSD'],
   ].map(([code,name,license])=>`<span>${name}: <a href="./sources/${code}-license" target="_blank">${license}</a> · <a href="./sources/${code}-index.dic" download>dic</a> / <a href="./sources/${code}-index.aff" download>aff</a></span>`).join('');
   openModal(`<h2 id="modal-title">${c.about}</h2><p>${c.aboutText}</p>
+    <button class="secondary" data-action="dictionary">${c.dictionary}</button>
     <table class="dictionary-table" hidden><tbody></tbody></table><p>${c.aboutLimit}</p>
     <h3>${c.privacyTitle}</h3><p>${c.privacy}</p><h3>${c.sources}</h3>
-    <div class="source-links">${sources}<span><a href="./licenses/GPL-2.0.txt" target="_blank">GPL-2.0</a> · nspell: <a href="./licenses/nspell.txt" target="_blank">MIT</a></span></div>
+    <div class="source-links">${sources}
+      <span><a href="./licenses/spielwoerter.txt" target="_blank">spielwoerter · CC0</a> · <a href="./licenses/russian-nouns.txt" target="_blank">Russian Nouns · MIT</a></span>
+      <span><a href="./licenses/german-nouns.txt" target="_blank">German Nouns · Wiktionary · CC BY-SA 4.0</a> · <a href="./licenses/GPL-3.0.txt" target="_blank">GPL-3.0</a></span>
+      <span><a href="./licenses/word-list.txt" target="_blank">word-list · MIT</a> · <a href="./data/NOTICE.txt" target="_blank">${c.sources}</a></span>
+      <span>Twemoji © Twitter, Inc. &amp; contributors · <a href="./licenses/CC-BY-4.0.txt" target="_blank">CC BY 4.0</a></span>
+      <span><a href="./licenses/GPL-2.0.txt" target="_blank">GPL-2.0</a> · nspell: <a href="./licenses/nspell.txt" target="_blank">MIT</a></span></div>
     <div class="modal-actions"><button class="secondary" data-action="help">${c.help}</button></div>`);
   const table = $('modal-content').querySelector('.dictionary-table');
   const metadata = await fetch(`./data/metadata.json${releaseQuery}`).then(response=>response.json()).catch(()=>({}));
@@ -769,8 +904,7 @@ $('modal').addEventListener('cancel', event => {
 });
 $('modal').addEventListener('close',()=>{
   if ($('modal').open) return;
-  stopReward?.();
-  stopReward = undefined;
+  stopEffects();
   const canRestore = lastFocus?.isConnected && !lastFocus.disabled && !lastFocus.closest('[hidden]');
   if (done()) return $('modal').returnValue === 'confirmed' ? newGame() : openResult();
   const target = canRestore ? lastFocus : $('board');
@@ -789,9 +923,13 @@ $('modal').addEventListener('click',e=>{
   }
   const button=e.target.closest('[data-action]');
   const action=button?.dataset.action;
-  if(button?.id==='confirm-result') return $('modal').close('confirmed');
+  if (button?.id === 'confirm-result') {
+    rememberAction({confirmed:true});
+    return $('modal').close('confirmed');
+  }
   if(action==='close') $('modal').close();
   if(action==='about') openAbout();
+  if(action==='dictionary') openDictionary();
   if(action==='help') openHelp();
   if(action==='stats') openStats();
   if(action==='chart-period') {
@@ -803,6 +941,10 @@ $('modal').addEventListener('click',e=>{
   }
   if(action==='share') share(button);
   if(action==='copy-link' || action==='invite') share(button,true);
+});
+window.addEventListener('pagehide', () => {
+  stopReward?.();
+  stopReward = undefined;
 });
 window.addEventListener('storage',e=>{
   if(e.key!==KEY || !e.newValue) return;

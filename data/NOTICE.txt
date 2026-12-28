@@ -10,3 +10,24 @@ Sources, copyright notices and licenses: ../sources/ and ../licenses/.
 Reproducible generation script and source dictionary versions are included in the Wortivo source distribution.
 
 Answer selection was reviewed against FrequencyWords by Hermit Dave (OpenSubtitles 2018, CC BY-SA 4.0): https://github.com/hermitdave/FrequencyWords . Subtitle files and frequency counts are not distributed.
+
+Additional word lists used for lookup and five-letter guesses, normalized and merged with the above:
+German: spielwoerter by Marek Ventur, CC0 1.0, accepted word field only.
+https://github.com/marekventur/spielwoerter/tree/7976295131e7c4c23cff96e6547eed89f96e20f9
+German: German Nouns by the german-nouns contributors, compiled from WiktionaryDE,
+https://github.com/gambolputty/german-nouns/tree/da71a2bc519b952b28c9b0b80971cff6efb508f6
+https://de.wiktionary.org/ · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/
+The word column of german_nouns/index.txt is provided separately under CC BY-SA 4.0
+in ../sources/lexicons/de-nouns.txt.gz. See ../licenses/german-nouns.txt.
+The combined, modified German word lists are distributed under GPL-3.0
+(../licenses/GPL-3.0.txt). Original licenses apply to the individual sources.
+Russian: Russian Nouns by Harrix (MIT), dist/russian_nouns.txt.
+https://github.com/Harrix/Russian-Nouns/tree/6f0ae9f0619cf0401c6935b7cbba1165bf4c7f19
+English: word-list@4.1.0 by Sindre Sorhus (MIT).
+https://github.com/sindresorhus/word-list
+Search includes alphabetic entries of any length. Results are uppercase and deduplicated.
+See ../licenses/spielwoerter.txt, ../licenses/russian-nouns.txt, ../licenses/word-list.txt.
+
+Word symbols: Twemoji graphics © Twitter, Inc. and other contributors.
+https://github.com/jdecked/twemoji · CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+Optimized SVGs from @twemoji/svg 15.0.0, included locally. See ../licenses/CC-BY-4.0.txt.

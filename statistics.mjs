@@ -1,4 +1,4 @@
-import {earnedXp} from './xp.mjs?v=a4a1ff7fba936731';
+import {recordedXp, roundXp} from './xp.mjs?v=2a4e4e904f714684';
 
 const DAY_MS = 86400000;
 
@@ -55,15 +55,15 @@ export function xpHistory(games, now = new Date(), range) {
     if (!Number.isFinite(date.getTime())) continue;
     const day = range?.intraday ? range.today + (round.completed - range.midnight) / range.dayLength : calendarDay(date);
     lastDay = Math.max(lastDay, day);
-    const xp = earnedXp(round);
+    const xp = recordedXp(round);
     if (xp > 0) earnings.set(day, (earnings.get(day) ?? 0) + xp);
   }
   let total = 0;
   const points = [...earnings].sort(([a],[b]) => a - b).map(([day, xp]) => {
     total += xp;
-    return {day, total};
+    return {day, total:roundXp(total)};
   });
-  if (!range && points.length && lastDay > points.at(-1).day) points.push({day:lastDay,total});
+  if (!range && points.length && lastDay > points.at(-1).day) points.push({day:lastDay,total:roundXp(total)});
   return points;
 }
 

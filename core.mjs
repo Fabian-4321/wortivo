@@ -1,4 +1,4 @@
-import {victoryXp} from './xp.mjs?v=a4a1ff7fba936731';
+import {victoryXp} from './xp.mjs?v=2a4e4e904f714684';
 
 export function submitGuess(game, allowed, now = Date.now()) {
   const guess = game.input;
@@ -175,6 +175,26 @@ export function reconcileRound(saved, draft) {
   if (saved.completed || saved.guesses.length > draft.guesses.length ||
       saved.guesses.some((word, index) => word !== draft.guesses[index])) return saved;
   return draft;
+}
+
+// A reload may cancel a queued Web Lock. Replay only the unsaved suffix
+// of the same puzzle, using the normal validation, scoring and XP rules.
+export function recoverSubmission(saved, pending, allowed) {
+  if (!saved || saved.completed || !pending || saved.lang !== pending.lang ||
+      saved.answer !== pending.answer || saved.created !== pending.created ||
+      !Array.isArray(saved.guesses) || !Array.isArray(pending.guesses) ||
+      pending.guesses.length <= saved.guesses.length || pending.guesses.length > 6 ||
+      reconcileRound(saved, pending) !== pending) return saved;
+  const round = {...saved, guesses:[...saved.guesses]};
+  if (Number.isFinite(pending.startedAt) && pending.startedAt > 0) round.startedAt ??= pending.startedAt;
+  for (const word of pending.guesses.slice(saved.guesses.length)) {
+    if (typeof word !== 'string') return saved;
+    round.input = word;
+    if (submitGuess(round, allowed, pending.completed)) return saved;
+  }
+  if ((round.guesses.includes(round.answer) || round.guesses.length === 6) &&
+      (!Number.isFinite(pending.completed) || pending.completed <= 0)) return saved;
+  return round;
 }
 
 export function restoreInput(round, draft) {
