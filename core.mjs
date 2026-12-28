@@ -1,4 +1,4 @@
-import {victoryXp} from './xp.mjs?v=b1be25ff19cdc476';
+import {victoryXp} from './xp.mjs?v=e32b17cf7afd9dfc';
 
 export function submitGuess(game, allowed, now = Date.now()) {
   const guess = game.input;
@@ -106,7 +106,9 @@ function openingPool(state, lang, used, starterAnswers, standardAnswers) {
       .filter(word => !used.has(word));
     if (starters.length) return {words:starters, completed};
   }
-  const words = standardAnswers.filter(word => !used.has(word) && (lang !== 'de' || completed >= 24 || !/[ÄÖÜ]/.test(word)));
+  // Reserve umlaut pictures for the scheduled practice rounds.
+  const practice = completed >= 24 && completed % 4 === 0;
+  const words = standardAnswers.filter(word => !used.has(word) && (lang !== 'de' || practice || !/[ÄÖÜ]/.test(word)));
   return {words, completed};
 }
 

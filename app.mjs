@@ -1,10 +1,10 @@
-import {alphabets, getPuzzle, keyboardStates, languages, normalize, prepareOpening, readStartInvite, reconcileRound, recoverSubmission, restoreInput, scoreGuess, shareText, startInviteHash, submitGuess} from './core.mjs?v=b1be25ff19cdc476';
-import {answerTiers} from './answer-tiers.mjs?v=b1be25ff19cdc476';
-import {RANK_THRESHOLDS, LEGEND_STEP, XP_STEP, earnedXp, rankProgress, totalXp} from './xp.mjs?v=b1be25ff19cdc476';
-import {symbolFile} from './symbol.mjs?v=b1be25ff19cdc476';
-import {bindLookup} from './lexicon.mjs?v=b1be25ff19cdc476';
-import {animateReward} from './reward.mjs?v=b1be25ff19cdc476';
-import {plotXp, roundStats, xpHistory, xpRange} from './statistics.mjs?v=b1be25ff19cdc476';
+import {alphabets, getPuzzle, keyboardStates, languages, normalize, prepareOpening, readStartInvite, reconcileRound, recoverSubmission, restoreInput, scoreGuess, shareText, startInviteHash, submitGuess} from './core.mjs?v=e32b17cf7afd9dfc';
+import {answerTiers} from './answer-tiers.mjs?v=e32b17cf7afd9dfc';
+import {RANK_THRESHOLDS, LEGEND_STEP, XP_STEP, earnedXp, rankProgress, totalXp} from './xp.mjs?v=e32b17cf7afd9dfc';
+import {symbolFile} from './symbol.mjs?v=e32b17cf7afd9dfc';
+import {bindLookup} from './lexicon.mjs?v=e32b17cf7afd9dfc';
+import {animateReward} from './reward.mjs?v=e32b17cf7afd9dfc';
+import {plotXp, roundStats, xpHistory, xpRange} from './statistics.mjs?v=e32b17cf7afd9dfc';
 
 const $ = id => document.getElementById(id);
 const releaseQuery = new URL(import.meta.url).search;
@@ -34,6 +34,7 @@ const copy = {
     helpInput:'Gib ein Wort ein und drück Enter. Die Farben zeigen dir, welche Buchstaben passen.',
     invite:'Spiel teilen', copyLink:'Spiel-Link kopieren', linkCopied:'Spiel-Link kopiert!',
     exhausted:'Du hast alle verfügbaren Lösungen für diese Sprache gespielt. Wähle oben eine andere Sprache.',
+    nextResult:'Zum Ergebnis',
     dictionary:'Wörterbuch', entries:'Einträge', search:'Wort suchen', lookupHint:'Gib ein Wort oder seinen Anfang ein.',
     playable:'Dieses Wort kannst du spielen.', accepted:'Spielbar', listed:'Im Wörterbuch. Ein Tipp braucht fünf Buchstaben aus der Spieltastatur.',
     notFound:'Kein genauer Treffer.', suggestions:'Passende Wörter', lookupError:'Wortliste nicht geladen. Versuche es erneut.',
@@ -60,6 +61,7 @@ const copy = {
     helpInput:'Введите слово и нажмите «Ввод». Цвета подскажут, какие буквы подходят.',
     invite:'Поделиться игрой', copyLink:'Скопировать ссылку на игру', linkCopied:'Ссылка скопирована!',
     exhausted:'Вы сыграли со всеми доступными словами для этого языка. Выберите другой язык вверху.',
+    nextResult:'К результату',
     dictionary:'Словарь', entries:'записей', search:'Найти слово', lookupHint:'Введи слово или его начало.',
     playable:'Это слово можно использовать в игре.', accepted:'Подходит', listed:'Есть в словаре. В игре нужны пять букв с клавиатуры.',
     notFound:'Точного совпадения нет.', suggestions:'Подходящие слова', lookupError:'Не удалось загрузить список. Попробуй ещё раз.',
@@ -86,6 +88,7 @@ const copy = {
     helpInput:'Enter a word and press Enter. The colors show which letters fit.',
     invite:'Share game', copyLink:'Copy game link', linkCopied:'Game link copied!',
     exhausted:'You’ve played all the available answers in this language. Choose another language above.',
+    nextResult:'Show result',
     dictionary:'Dictionary', entries:'entries', search:'Search for a word', lookupHint:'Type a word or its first letters.',
     playable:'You can play this word.', accepted:'Playable', listed:'In the dictionary. A guess needs five letters from the game keyboard.',
     notFound:'No exact match.', suggestions:'Matching words', lookupError:'Couldn’t load the word list. Please try again.',
@@ -610,7 +613,7 @@ function openModal(html) {
   if (title) toolbar.prepend(title);
   if (!modal.open) modal.showModal();
   content.scrollTop = 0;
-  ($('confirm-result') || $('close-modal')).focus({preventScroll:true});
+  ($('win-reveal') || $('confirm-result') || $('close-modal')).focus({preventScroll:true});
 }
 function openHelp() {
   const c=t(), example=c.example;
@@ -712,12 +715,35 @@ function mountResultImage({symbol, image}) {
   if (image.complete) draw();
   else image.addEventListener('load', draw, {once:true});
 }
-function openResult() {
+function revealWin(art) {
+  const round = game;
+  const tiles = [...round.answer].map(letter => `<span class="tile correct">${escape(letter)}</span>`).join('');
+  openModal(`<button id="win-reveal" type="button" aria-label="${escape(t().won + ' · ' + round.answer + ' · ' + t().nextResult)}">
+    <span class="reveal-art" aria-hidden="true"><span id="word-picture"></span></span>
+    <span id="modal-title" class="reveal-word">${tiles}</span>
+  </button>`);
+  const button = $('win-reveal');
+  mountResultImage(art);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animation = button.animate(reduced ? [{opacity:1},{opacity:1}] : [
+    {opacity:1}, {opacity:1, offset:.9}, {opacity:0}
+  ], {duration:1800});
+  function finish() {
+    if (!button.isConnected || game !== round || !$('modal').open) return;
+    animation.cancel();
+    openResult(true);
+  }
+  button.addEventListener('click', finish, {once:true});
+  animation.onfinish = finish;
+}
+function openResult(afterReveal = false) {
   if (!done()) return;
-  const animate = pendingReveal?.game === game;
-  if (animate && !pendingReveal.ready) return;
+  const animate = afterReveal || pendingReveal?.game === game;
+  if (!afterReveal && animate && !pendingReveal.ready) return;
   pendingReveal = undefined;
   const c = t(), isWon = won();
+  const art = prepareResultImage();
+  if (animate && !afterReveal && art && !document.hidden) return revealWin(art);
   const {streak} = roundStats(state.games, lang);
   const reward = earnedXp(game);
   const total = totalXp(state.games);
@@ -725,7 +751,6 @@ function openResult() {
   const promoted = rankProgress(total).rank > rankProgress(before).rank;
   const reveal = animate && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const motion = reveal && reward > 0;
-  const art = prepareResultImage();
   const letters = [...game.answer].map(letter => `<span>${escape(letter)}</span>`).join('');
   openModal(`<article class="round-result ${isWon ? 'won' : 'lost'}${reveal ? ' fresh' : ''}">
     <div class="result-summary">
@@ -901,7 +926,10 @@ $('stats-button').addEventListener('click',()=>openStats());
 $('retry').addEventListener('click',()=>start());
 $('close-modal').addEventListener('click',()=>$('modal').close());
 $('modal').addEventListener('cancel', event => {
-  if ($('confirm-result')) event.preventDefault();
+  if ($('win-reveal')) {
+    event.preventDefault();
+    $('win-reveal').click();
+  } else if ($('confirm-result')) event.preventDefault();
 });
 $('modal').addEventListener('close',()=>{
   if ($('modal').open) return;

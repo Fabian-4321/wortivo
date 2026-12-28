@@ -1,4 +1,4 @@
-import {rankProgress} from './xp.mjs?v=b1be25ff19cdc476';
+import {rankProgress} from './xp.mjs?v=e32b17cf7afd9dfc';
 
 const FIRST_IMPACT = 560;
 const LEVEL_HOLD = 180;

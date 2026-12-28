@@ -1,4 +1,4 @@
-import {normalize} from './core.mjs?v=b1be25ff19cdc476';
+import {normalize} from './core.mjs?v=e32b17cf7afd9dfc';
 
 const version = new URL(import.meta.url).search;
 
