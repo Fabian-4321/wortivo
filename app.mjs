@@ -1,10 +1,10 @@
-import {alphabets, getPuzzle, keyboardStates, languages, normalize, prepareOpening, readStartInvite, reconcileRound, recoverSubmission, restoreInput, scoreGuess, shareText, startInviteHash, submitGuess} from './core.mjs?v=2a4e4e904f714684';
-import {answerTiers} from './answer-tiers.mjs?v=2a4e4e904f714684';
-import {RANK_THRESHOLDS, LEGEND_STEP, XP_STEP, earnedXp, rankProgress, totalXp} from './xp.mjs?v=2a4e4e904f714684';
-import {symbolFile} from './symbol.mjs?v=2a4e4e904f714684';
-import {bindLookup} from './lexicon.mjs?v=2a4e4e904f714684';
-import {animateReward} from './reward.mjs?v=2a4e4e904f714684';
-import {plotXp, roundStats, xpHistory, xpRange} from './statistics.mjs?v=2a4e4e904f714684';
+import {alphabets, getPuzzle, keyboardStates, languages, normalize, prepareOpening, readStartInvite, reconcileRound, recoverSubmission, restoreInput, scoreGuess, shareText, startInviteHash, submitGuess} from './core.mjs?v=0b3b07e7a3a5d284';
+import {answerTiers} from './answer-tiers.mjs?v=0b3b07e7a3a5d284';
+import {RANK_THRESHOLDS, LEGEND_STEP, XP_STEP, earnedXp, rankProgress, totalXp} from './xp.mjs?v=0b3b07e7a3a5d284';
+import {symbolFile} from './symbol.mjs?v=0b3b07e7a3a5d284';
+import {bindLookup} from './lexicon.mjs?v=0b3b07e7a3a5d284';
+import {animateReward} from './reward.mjs?v=0b3b07e7a3a5d284';
+import {plotXp, roundStats, xpHistory, xpRange} from './statistics.mjs?v=0b3b07e7a3a5d284';
 
 const $ = id => document.getElementById(id);
 const releaseQuery = new URL(import.meta.url).search;

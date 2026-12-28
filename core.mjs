@@ -1,4 +1,4 @@
-import {victoryXp} from './xp.mjs?v=2a4e4e904f714684';
+import {victoryXp} from './xp.mjs?v=0b3b07e7a3a5d284';
 
 export function submitGuess(game, allowed, now = Date.now()) {
   const guess = game.input;
