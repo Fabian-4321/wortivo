@@ -1,4 +1,4 @@
-import {recordedXp, roundXp} from './xp.mjs?v=0b3b07e7a3a5d284';
+import {recordedXp, roundXp} from './xp.mjs?v=b1be25ff19cdc476';
 
 const DAY_MS = 86400000;
 

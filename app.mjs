@@ -1,10 +1,10 @@
-import {alphabets, getPuzzle, keyboardStates, languages, normalize, prepareOpening, readStartInvite, reconcileRound, recoverSubmission, restoreInput, scoreGuess, shareText, startInviteHash, submitGuess} from './core.mjs?v=0b3b07e7a3a5d284';
-import {answerTiers} from './answer-tiers.mjs?v=0b3b07e7a3a5d284';
-import {RANK_THRESHOLDS, LEGEND_STEP, XP_STEP, earnedXp, rankProgress, totalXp} from './xp.mjs?v=0b3b07e7a3a5d284';
-import {symbolFile} from './symbol.mjs?v=0b3b07e7a3a5d284';
-import {bindLookup} from './lexicon.mjs?v=0b3b07e7a3a5d284';
-import {animateReward} from './reward.mjs?v=0b3b07e7a3a5d284';
-import {plotXp, roundStats, xpHistory, xpRange} from './statistics.mjs?v=0b3b07e7a3a5d284';
+import {alphabets, getPuzzle, keyboardStates, languages, normalize, prepareOpening, readStartInvite, reconcileRound, recoverSubmission, restoreInput, scoreGuess, shareText, startInviteHash, submitGuess} from './core.mjs?v=b1be25ff19cdc476';
+import {answerTiers} from './answer-tiers.mjs?v=b1be25ff19cdc476';
+import {RANK_THRESHOLDS, LEGEND_STEP, XP_STEP, earnedXp, rankProgress, totalXp} from './xp.mjs?v=b1be25ff19cdc476';
+import {symbolFile} from './symbol.mjs?v=b1be25ff19cdc476';
+import {bindLookup} from './lexicon.mjs?v=b1be25ff19cdc476';
+import {animateReward} from './reward.mjs?v=b1be25ff19cdc476';
+import {plotXp, roundStats, xpHistory, xpRange} from './statistics.mjs?v=b1be25ff19cdc476';
 
 const $ = id => document.getElementById(id);
 const releaseQuery = new URL(import.meta.url).search;
@@ -691,6 +691,7 @@ function refreshOpenStatistics() {
 // Only request the illustration once the round has ended. Its download
 // overlaps the last tile reveal and never delays the result or OK button.
 function prepareResultImage() {
+  if (!won()) return;
   const symbol = data?.symbols?.[game.answer];
   if (!symbol) return;
   if (resultImage?.symbol === symbol) return resultImage;

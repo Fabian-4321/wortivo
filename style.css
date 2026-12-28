@@ -346,14 +346,14 @@ a { color: inherit; }
 [data-theme=sunset] { --scene: radial-gradient(ellipse at 50% 55%,#fff9ef 14%,transparent 70%),linear-gradient(160deg,#e1c4ef,#ffddcc 48%,#ffb587); }
 [data-theme=lavender] { --scene: radial-gradient(ellipse at center,#fbfaff 10%,transparent 75%),linear-gradient(130deg,#d9ceff,#fee6f4 47%,#bdc9fb); }
 [data-theme=paper] { --scene: radial-gradient(#ae946855 .9px,transparent 1px) 0 0/15px 15px,#fcf6e8; }
-[data-theme=alps] { --painting: url(./scenes/alps.jpg?v=0b3b07e7a3a5d284); --thumb: url(./previews/alps.webp?v=0b3b07e7a3a5d284); }
-[data-theme=beach] { --painting: url(./scenes/beach.jpg?v=0b3b07e7a3a5d284); --thumb: url(./previews/beach.webp?v=0b3b07e7a3a5d284); }
-[data-theme=city] { --painting: url(./scenes/city.jpg?v=0b3b07e7a3a5d284); --thumb: url(./previews/city.webp?v=0b3b07e7a3a5d284); }
-[data-theme=wheat] { --painting: url(./scenes/wheat.jpg?v=0b3b07e7a3a5d284); --thumb: url(./previews/wheat.webp?v=0b3b07e7a3a5d284); }
-[data-theme=grove] { --painting: url(./scenes/grove.jpg?v=0b3b07e7a3a5d284); --thumb: url(./previews/grove.webp?v=0b3b07e7a3a5d284); }
-[data-theme=white] { --painting: url(./scenes/white.jpg?v=0b3b07e7a3a5d284); --thumb: url(./previews/white.webp?v=0b3b07e7a3a5d284); }
-[data-theme=castle] { --painting: url(./scenes/castle.jpg?v=0b3b07e7a3a5d284); --thumb: url(./previews/castle.webp?v=0b3b07e7a3a5d284); }
-[data-theme=ocean] { --painting: url(./scenes/ocean.jpg?v=0b3b07e7a3a5d284); --thumb: url(./previews/ocean.webp?v=0b3b07e7a3a5d284); }
+[data-theme=alps] { --painting: url(./scenes/alps.jpg?v=b1be25ff19cdc476); --thumb: url(./previews/alps.webp?v=b1be25ff19cdc476); }
+[data-theme=beach] { --painting: url(./scenes/beach.jpg?v=b1be25ff19cdc476); --thumb: url(./previews/beach.webp?v=b1be25ff19cdc476); }
+[data-theme=city] { --painting: url(./scenes/city.jpg?v=b1be25ff19cdc476); --thumb: url(./previews/city.webp?v=b1be25ff19cdc476); }
+[data-theme=wheat] { --painting: url(./scenes/wheat.jpg?v=b1be25ff19cdc476); --thumb: url(./previews/wheat.webp?v=b1be25ff19cdc476); }
+[data-theme=grove] { --painting: url(./scenes/grove.jpg?v=b1be25ff19cdc476); --thumb: url(./previews/grove.webp?v=b1be25ff19cdc476); }
+[data-theme=white] { --painting: url(./scenes/white.jpg?v=b1be25ff19cdc476); --thumb: url(./previews/white.webp?v=b1be25ff19cdc476); }
+[data-theme=castle] { --painting: url(./scenes/castle.jpg?v=b1be25ff19cdc476); --thumb: url(./previews/castle.webp?v=b1be25ff19cdc476); }
+[data-theme=ocean] { --painting: url(./scenes/ocean.jpg?v=b1be25ff19cdc476); --thumb: url(./previews/ocean.webp?v=b1be25ff19cdc476); }
 :where([data-theme]) { --scene: var(--thumb) center / 100% 100% no-repeat #edf1ed; }
 [data-theme=forest], [data-theme=grove] { --key-bg: #d3ebda; --key-ink: #12392b; }
 [data-theme=lagoon], [data-theme=alps], [data-theme=beach], [data-theme=ocean] { --key-bg: #d6ebfb; --key-ink: #14324e; }
